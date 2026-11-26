@@ -1,6 +1,6 @@
 # Collaborative Todo List
 
-[![CI](https://github.com/YOUR_GITHUB_USER/YOUR_REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_GITHUB_USER/YOUR_REPO/actions/workflows/ci.yml)
+[![CI](https://github.com/mikefriday91/wizico-collab-todo/actions/workflows/ci.yml/badge.svg)](https://github.com/mikefriday91/wizico-collab-todo/actions/workflows/ci.yml)
 
 Совместный список задач в реальном времени: **NestJS + Next.js (App Router) + Socket.IO + Postgres/Prisma**, монорепо на pnpm.
 
