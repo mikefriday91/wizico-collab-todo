@@ -20,6 +20,8 @@ export const ERROR_CODES = [
   'CONFIRMATION_REQUIRED',
   /** Text edit was based on a stale `textVersion`; `details.serverTask` holds the current state. */
   'TEXT_CONFLICT',
+  /** Invite link is unknown, expired or already used. */
+  'INVITE_INVALID',
   'INTERNAL',
 ] as const;
 

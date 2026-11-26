@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client-js"
+  // linux-musl for the Alpine Docker image, native for local dev
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  admin
+  member
+}
+
+model User {
+  id           String       @id @default(uuid()) @db.Uuid
+  email        String       @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime     @default(now())
+  memberships  Membership[]
+  ownedLists   TodoList[]
+  tasks        Task[]
+}
+
+model TodoList {
+  id          String       @id @default(uuid()) @db.Uuid
+  title       String
+  ownerId     String       @db.Uuid
+  owner       User         @relation(fields: [ownerId], references: [id])
+  /// List revision. Incremented once per applied operation, under a row lock.
+  version     Int          @default(0)
+  createdAt   DateTime     @default(now())
+  memberships Membership[]
+  tasks       Task[]
+  invites     Invite[]
+}
+
+model Membership {
+  listId    String   @db.Uuid
+  userId    String   @db.Uuid
+  role      Role
+  createdAt DateTime @default(now())
+  list      TodoList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([listId, userId])
+  @@index([userId])
+}
+
+model Task {
+  /// Client-generated UUID (allows offline creation + idempotent create).
+  id          String    @id @db.Uuid
+  listId      String    @db.Uuid
+  text        String
+  /// Version of `text` only, for optimistic concurrency control of edits.
+  textVersion Int       @default(1)
+  completed   Boolean   @default(false)
+  /// Fractional index key; ordered by (position, id) in application code (byte order).
+  position    String
+  createdById String    @db.Uuid
+  updatedById String    @db.Uuid
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  /// Soft delete (tombstone): keeps the position key reserved and enables "restore".
+  deletedAt   DateTime?
+  deletedById String?   @db.Uuid
+  list        TodoList  @relation(fields: [listId], references: [id], onDelete: Cascade)
+  createdBy   User      @relation(fields: [createdById], references: [id])
+
+  @@unique([listId, position])
+  @@index([listId])
+}
+
+model Invite {
+  id          String    @id @default(uuid()) @db.Uuid
+  token       String    @unique
+  listId      String    @db.Uuid
+  /// Email-targeted invite; null = shareable link.
+  email       String?
+  createdById String    @db.Uuid
+  expiresAt   DateTime
+  usedAt      DateTime?
+  usedById    String?   @db.Uuid
+  createdAt   DateTime  @default(now())
+  list        TodoList  @relation(fields: [listId], references: [id], onDelete: Cascade)
+
+  @@index([email])
+}
+
+/// Idempotency log: an op (userId, opId) is applied at most once; resends get the stored ack.
+model ProcessedOp {
+  userId    String   @db.Uuid
+  opId      String   @db.Uuid
+  listId    String   @db.Uuid
+  result    Json
+  createdAt DateTime @default(now())
+
+  @@id([userId, opId])
+  @@index([createdAt])
+}
