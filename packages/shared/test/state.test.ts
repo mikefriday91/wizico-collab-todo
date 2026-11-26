@@ -87,4 +87,11 @@ describe('applyOptimistic', () => {
     );
     expect(sortTasks(Object.values(view)).map((t) => `${t.id}:${t.text}`)).toEqual(['c:C!', 'a:a']);
   });
+
+  it('restores a task optimistically only when its tombstone is known', () => {
+    const op = { type: 'task.restore' as const, taskId: 'z', text: 'back' };
+    expect(applyOptimistic(tasks, op, ctx)).toBe(tasks);
+    const next = applyOptimistic(tasks, op, { ...ctx, tombstones: { z: task('z', 'C') } });
+    expect(next.z?.text).toBe('back');
+  });
 });

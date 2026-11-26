@@ -42,6 +42,8 @@ export interface OptimisticContext {
   userId: string;
   listId: string;
   now: string;
+  /** Last known state of tasks deleted recently (lets `task.restore` be optimistic). */
+  tombstones?: TaskMap;
 }
 
 /**
@@ -101,9 +103,12 @@ export function applyOptimistic(tasks: TaskMap, op: Op, ctx: OptimisticContext):
       delete next[op.taskId];
       return next;
     }
-    case 'task.restore':
-      // We do not hold tombstones client-side; wait for the server event.
-      return tasks;
+    case 'task.restore': {
+      const t = ctx.tombstones?.[op.taskId];
+      if (next[op.taskId] || !t) return tasks; // unknown tombstone: wait for the server event
+      next[op.taskId] = touch(t, op.text ? { text: op.text.trim() } : {});
+      return next;
+    }
   }
 }
 

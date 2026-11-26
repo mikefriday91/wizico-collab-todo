@@ -13,3 +13,4 @@ pnpm-debug.log*
 .idea/workspace.xml
 .idea/shelf
 next-env.d.ts
+.playwright-mcp

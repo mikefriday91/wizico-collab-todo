@@ -1,25 +1,17 @@
 import bcrypt from 'bcryptjs';
 import type { PrismaClient } from '@prisma/client';
-import { generateKeyBetween } from '@wizico/shared';
+import { DEMO_LIST_ID, DEMO_PASSWORD, DEMO_USERS, generateKeyBetween } from '@wizico/shared';
 
-export const DEMO_PASSWORD = 'password123';
-
-export const DEMO_USERS = [
-  { id: '0b6f0d8e-7a51-4c1e-9f3a-5d2b8c7e1a01', email: 'alice@example.com', name: 'Alice' },
-  { id: '0b6f0d8e-7a51-4c1e-9f3a-5d2b8c7e1a02', email: 'bob@example.com', name: 'Bob' },
-  { id: '0b6f0d8e-7a51-4c1e-9f3a-5d2b8c7e1a03', email: 'carol@example.com', name: 'Carol' },
-] as const;
-
-export const DEMO_LIST_ID = '5f2c9a4e-3b7d-4e8f-a1c6-9d0e2b4f6a01';
+export { DEMO_LIST_ID, DEMO_PASSWORD, DEMO_USERS };
 
 /** Idempotent seed: users always; the demo list only if it does not exist yet. */
 export async function seed(prisma: PrismaClient): Promise<void> {
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
-  for (const u of DEMO_USERS) {
+  for (const { id, email, name } of DEMO_USERS) {
     await prisma.user.upsert({
-      where: { id: u.id },
+      where: { id },
       update: {},
-      create: { ...u, passwordHash },
+      create: { id, email, name, passwordHash },
     });
   }
 
