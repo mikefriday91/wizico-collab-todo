@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Typecheck, unit & e2e tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: todo
+          POSTGRES_PASSWORD: todo
+          POSTGRES_DB: todo_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U todo" --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      DATABASE_URL: postgresql://todo:todo@localhost:5432/todo_test
+      TEST_DATABASE_URL: postgresql://todo:todo@localhost:5432/todo_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm build:shared
+      - run: pnpm typecheck
+      - name: Unit & property-based tests
+        run: pnpm test
+      - name: Integration tests (NestJS + Postgres + Socket.IO clients)
+        run: pnpm --filter @wizico/api test:e2e
+      - name: Build apps
+        run: pnpm --filter @wizico/api build && pnpm --filter @wizico/web build
+
+  docker:
+    name: Docker images build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build
